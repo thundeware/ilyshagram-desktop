@@ -131,6 +131,13 @@ The scheduled dependency monitor remains advisory and does not implement fixes.
 
 ## Build Configuration
 
+**Never start a build on your own.** Do not run `cmake --build`, the Docker build
+script, or any other build or rebuild command unless the user explicitly asks for
+a build in the current conversation. A request to change code, fix a bug, or
+verify a change is not a build request: make the edits, say what should be built
+and how, and stop. This covers incremental builds, full rebuilds, clean
+rebuilds, and the diagnostic and recovery procedures in this file alike.
+
 ### Build Commands
 
 **From repository root, run:**
@@ -231,23 +238,24 @@ older `kKeysCount`. The characteristic failure is:
   `Local::readLangPack()`.
 
 If this exact startup failure repeats twice, do not change the implementation,
-test overlay, or portable account. Rebuild every object once by following the
-`out/build` deletion in "### Forcing a full recompile on macOS" exactly as
-written there, its precondition and checks included, never with an Xcode clean
-(see the macOS statement in "### Build Commands" under
+test overlay, or portable account. Ask the user for an explicit go-ahead first,
+because this is still a build; once they give it, rebuild every object once by
+following the `out/build` deletion in "### Forcing a full recompile on macOS"
+exactly as written there, its precondition and checks included, never with an
+Xcode clean (see the macOS statement in "### Build Commands" under
 "## Build Configuration"). Then rerun the same test once. If the signature
 persists after that clean rebuild, continue normal crash diagnosis or report
 the blocker. Do not loop clean rebuilds.
 
 ### Forcing a full recompile on macOS
 
-Start only when no build of this checkout is running and this checkout's exact
-Telegram process is stopped. Never stop any other process for this procedure.
-Outside the autonomous `continue` / `perform-task` workflow, stopping that
-process follows "### Build output locks": the user may be testing it, so ask
-the user first and never terminate it without explicit permission. Then
-rebuild every object by deleting the intermediate tree `out/build`, never with
-an Xcode clean (see the macOS statement in "### Build Commands" under
+Start only when the user has explicitly asked for this rebuild, no build of
+this checkout is running, and this checkout's exact Telegram process is stopped.
+Never stop any other process for this procedure. Stopping that Telegram process
+follows "### Build output locks": the user may be testing it, so ask the user
+first and never terminate it without explicit permission. Then rebuild every
+object by deleting the intermediate tree `out/build`, never with an Xcode clean
+(see the macOS statement in "### Build Commands" under
 "## Build Configuration").
 
 The generated project keeps every intermediate (object files, precompiled
@@ -293,6 +301,10 @@ procedure; report what it printed.
 
 ### Build output locks
 
+These rules govern how to recover from a lock once a build is already running;
+they never justify starting one. A build happens only after the user explicitly
+asks for it, as stated under "## Build Configuration".
+
 For builds owned by the autonomous `continue` / `perform-task` workflow, read
 and follow `.agents/shared/build-lock-recovery.md`. PDB, EXE, OBJ, and other
 build-output lock errors are recoverable: stop only the exact checkout
@@ -308,8 +320,10 @@ user to close that checkout's Telegram/debugger before rebuilding.
 
 ## Best Practices
 
-1. **Always use Debug builds** - Release builds are extremely heavy
-2. **Don't build Release configuration** - it's too heavy for testing
+1. **Build only when the user explicitly asks** - never start a build or rebuild
+   on your own initiative
+2. **Always use Debug builds** - Release builds are extremely heavy
+3. **Don't build Release configuration** - it's too heavy for testing
 
 ## Remote CI Build Validation (private-ci)
 
