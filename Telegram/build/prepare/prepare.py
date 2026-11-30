@@ -1196,6 +1196,9 @@ depends:patches/ffmpeg.patch
     SET MSYS2_PATH_TYPE=inherit
 
     SET "ARCH_PARAM="
+win:
+    %THIRDPARTY_DIR%\\python\\Scripts\\python.exe -c "p='configure';s=open(p,'rb').read();s=s.replace(b'grep -q \\x5eMicrosoft', b'grep -q \\x27Microsoft (R)\\x27');open(p,'wb').write(s)"
+    # configure detects MSVC by the English banner only, which a VS without the English language pack never prints.
 winarm:
     SET "ARCH_PARAM=--arch=aarch64"
 win:
