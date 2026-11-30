@@ -20,7 +20,7 @@ $DcOptionsFile = Join-Path $RepoRoot 'Telegram\SourceFiles\mtproto\mtproto_dc_op
 $OfficialServerFile = Join-Path $RepoRoot 'Telegram\SourceFiles\owpengram\owpengram_servers.cpp'
 $SolutionPath = Join-Path $RepoRoot 'out\Telegram.sln'
 $LibrariesRoot = (Resolve-Path (Join-Path $RepoRoot '..')).Path
-$LibrariesMarker = Join-Path $LibrariesRoot 'Libraries\win64\local'
+$LibrariesMarker = Join-Path $LibrariesRoot 'Libraries\win64\tdesktop_rust\out\lib\tdesktop_rust.lib'
 
 $TestApiId = '17349'
 $TestApiHash = '344583e45741c457fe1862106095a5eb'
