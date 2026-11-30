@@ -131,6 +131,15 @@ function Get-BuildJobs([string]$Configuration) {
     return [int]$jobs
 }
 
+# ffmpeg's prepare script appends ":$PKG_CONFIG_PATH". When the variable is
+# empty the trailing ':' stops MSYS from converting the path for the native
+# ucrt64 pkg-config, and ffmpeg then fails with "dav1d not found".
+function Get-PrepareEnvPrefix {
+    $pc = Join-Path (Split-Path $RepoRoot -Parent) 'Libraries\win64\local\lib\pkgconfig'
+    $posix = '/' + $pc.Substring(0, 1).ToLower() + $pc.Substring(2).Replace('\', '/')
+    return "set `"PKG_CONFIG_PATH=$posix`" && "
+}
+
 function Invoke-Vs([string]$Command, [string]$WorkingDirectory, [string]$Label) {
     if (-not $script:VcVars) { throw 'vcvars64 not resolved' }
 
@@ -213,6 +222,31 @@ try {
     }
     Write-Ok "Build type: $Configuration"
 
+    # OWPENGRAM_BUILD is the release number this build ships under -- the N in
+    # tag "ON", compared against GitHub release tags by the client's own
+    # updater (see docs/updates.md) and shown in the About box next to the
+    # version. Skip the prompt when it's already set in the environment, so
+    # `$env:OWPENGRAM_BUILD = "8"; .uild-windows.bat` still works untouched
+    # for scripted use.
+    if ($env:OWPENGRAM_BUILD) {
+        $OwpengramBuild = $env:OWPENGRAM_BUILD
+    } else {
+        $OwpengramBuild = $null
+        do {
+            $answer = (Read-Line 'Release number for this build (the N in tag ON; blank = local dev build, no self-update)' '0').Trim()
+            if ($answer -match '^\d+$') {
+                $OwpengramBuild = $answer
+            } else {
+                Write-Host '  Enter a whole number, or leave blank for a local dev build.' -ForegroundColor Yellow
+            }
+        } while ($null -eq $OwpengramBuild)
+    }
+    if ($OwpengramBuild -eq '0') {
+        Write-Ok 'Release number: 0 (local dev build -- self-update stays off)'
+    } else {
+        Write-Ok "Release number: $OwpengramBuild (must match tag O$OwpengramBuild once this is published)"
+    }
+
     # Servers are now chosen at runtime, so no address/port input is needed.
     # Patching the owpengram default profile is optional: it only runs when both
     # -ServerHost and -ServerPort are passed explicitly.
@@ -247,10 +281,8 @@ try {
 
     if (-not (Test-Path $LibrariesMarker)) {
         Write-Step 'Prepare libraries (first time, long)'
-        # No 'qt6': x64 builds against Qt 5.15.19 like the official Windows
-        # binaries. Qt 6 on Windows is only exercised upstream for ARM, and
-        # there nested popup submenus stop receiving clicks.
-        Invoke-Vs -Command 'Telegram\build\prepare\win.bat silent' -WorkingDirectory $RepoRoot -Label 'prepare'
+        # Qt 6, like upstream tdesktop (its Windows default since 7.3.5).
+        Invoke-Vs -Command ((Get-PrepareEnvPrefix) + 'Telegram\build\prepare\win.bat silent') -WorkingDirectory $RepoRoot -Label 'prepare'
     }
     else {
         Write-Ok 'Libraries present, skip prepare'
@@ -264,7 +296,12 @@ try {
     # on this toolchain. -D overrides cmake_helpers' non-FORCE cache default.
     # .\ prefix so configure.bat resolves even when CWD isn't on the executable
     # search path in this invocation context.
-    $configure = ".\configure.bat x64 -D TDESKTOP_API_ID=$($api.Id) -D TDESKTOP_API_HASH=$($api.Hash) -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded -D DESKTOP_APP_ENABLE_LTO=ON -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON"
+    # DESKTOP_APP_DISABLE_AUTOUPDATE=OFF compiles the update machinery in,
+    # which OwpenGram's own GitHub updater needs: UpdaterDisabled() gates the
+    # checker, the settings section and the apply step alike. Upstream's own
+    # checkers are never started -- see Updater::start() and docs/updates.md.
+    # OWPENGRAM_BUILD was resolved above (env var or prompt).
+    $configure = ".\configure.bat x64 -D TDESKTOP_API_ID=$($api.Id) -D TDESKTOP_API_HASH=$($api.Hash) -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded -D DESKTOP_APP_ENABLE_LTO=ON -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF -D OWPENGRAM_BUILD=$OwpengramBuild"
     Invoke-Vs -Command $configure -WorkingDirectory $TelegramDir -Label 'configure'
 
     Write-Step "MSBuild $Configuration"
