@@ -25,7 +25,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/launcher.h"
 #include "core/update_channel.h"
 #include "core/update_checker.h"
-#include "owpengram/owpengram_updater.h"
 #include "data/data_auto_download.h"
 #include "data/data_session.h"
 #include "export/export_manager.h"
@@ -1237,7 +1236,10 @@ void BuildUpdateSection(SectionBuilder &builder, bool atTop) {
 		SetDefaultStatus(checker, texts, downloading, update, version);
 
 		update->setClickedCallback([] {
-			Owpengram::Updater::HandleReadyButtonClick();
+			if (!Core::UpdaterDisabled()) {
+				Core::checkReadyUpdate();
+			}
+			Core::Restart();
 		});
 	}
 
@@ -1528,7 +1530,10 @@ void SetupUpdate(not_null<Ui::VerticalLayout*> container) {
 		checker.start();
 	});
 	update->addClickHandler([] {
-		Owpengram::Updater::HandleReadyButtonClick();
+		if (!Core::UpdaterDisabled()) {
+			Core::checkReadyUpdate();
+		}
+		Core::Restart();
 	});
 }
 
