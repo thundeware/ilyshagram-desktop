@@ -2861,6 +2861,10 @@ if (MSVC)
     target_link_libraries(Telegram
     PRIVATE
         delayimp
+        # Qt 6.11's Network module resolves DNS through the Win32 DNS API, and
+        # cmake/external/qt links Qt by .lib path instead of by target, so the
+        # $<LINK_ONLY:dnsapi> from Qt6NetworkTargets.cmake never reaches us.
+        dnsapi
     )
     target_link_options(Telegram
     PRIVATE
@@ -2878,6 +2882,7 @@ if (MSVC)
         /DELAYLOAD:oleaut32.dll
         /DELAYLOAD:shlwapi.dll
         /DELAYLOAD:iphlpapi.dll
+        /DELAYLOAD:dnsapi.dll
         /DELAYLOAD:gdiplus.dll
         /DELAYLOAD:version.dll
         /DELAYLOAD:dwmapi.dll
