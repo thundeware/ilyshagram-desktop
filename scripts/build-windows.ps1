@@ -114,9 +114,11 @@ function Find-VcVars {
 }
 
 function Get-BuildJobs([string]$Configuration) {
-    # Release with LTO and a huge PCH needs ~4 GB per cl.exe, Debug ~1.5 GB.
-    # Running one job per core blindly OOMs on machines with modest RAM
-    # (C1060/C3859/C1076), so derive the limit from installed memory.
+    # CMake passes /MP for MSVC, so a project starts one cl.exe per core and
+    # msbuild /m does not limit them -- that is what OOMed (9 compilers at
+    # once, C1060/C3859/C1076). The count is capped through CL_MPCount instead.
+    # Measured peaks: a Release cl.exe with its ~640 MB PCH reaches ~3 GB,
+    # Debug is lighter; the reserve covers msbuild and the linker.
     $cores = [Environment]::ProcessorCount
     try {
         $ramGB = (Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory / 1GB
@@ -124,8 +126,9 @@ function Get-BuildJobs([string]$Configuration) {
         Write-Host '[WARN] Could not read RAM size, using all cores.' -ForegroundColor Yellow
         return $cores
     }
-    $perJobGB = if ($Configuration -eq 'Release') { 4 } else { 1.5 }
-    $jobs = [math]::Floor(($ramGB - 3) / $perJobGB)
+    $reserveGB = 4
+    $perJobGB = if ($Configuration -eq 'Release') { 3 } else { 1.5 }
+    $jobs = [math]::Floor(($ramGB - $reserveGB) / $perJobGB)
     if ($jobs -lt 1) { $jobs = 1 }
     if ($jobs -gt $cores) { $jobs = $cores }
     return [int]$jobs
@@ -306,8 +309,8 @@ try {
 
     Write-Step "MSBuild $Configuration"
     $jobs = Get-BuildJobs -Configuration $Configuration
-    Write-Ok "Parallel jobs: $jobs (cores: $([Environment]::ProcessorCount))"
-    $build = "msbuild `"$SolutionPath`" /t:Telegram /p:Configuration=$Configuration /m:$jobs /nr:false /v:minimal"
+    Write-Ok "Parallel cl.exe: $jobs (cores: $([Environment]::ProcessorCount))"
+    $build = "msbuild `"$SolutionPath`" /t:Telegram /p:Configuration=$Configuration /p:CL_MPCount=$jobs /m:1 /nr:false /v:minimal"
     Invoke-Vs -Command $build -WorkingDirectory $RepoRoot -Label 'build'
 
     foreach ($name in @('ilyshaGram.exe', 'OwpenGram.exe', 'Telegram.exe')) {
