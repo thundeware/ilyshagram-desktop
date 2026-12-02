@@ -29,7 +29,7 @@ enum class ServersError {
 };
 
 // Fetches the operator-managed server list from
-// https://raw.githubusercontent.com/w1zx1/ilyshagram-server-list/main/servers.json,
+// https://raw.githubusercontent.com/thundeware/ilyshagram-server-list/main/servers.json,
 // caches the last successfully applied list in tdata, and keeps it refreshed
 // every ten minutes while the app runs. There is no compiled-in server list:
 // an app with neither a cache nor a successful fetch has no servers to show.

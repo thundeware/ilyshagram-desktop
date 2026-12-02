@@ -38,9 +38,9 @@ namespace Owpengram {
 namespace {
 
 const auto kListUrl =
-	"https://raw.githubusercontent.com/w1zx1/ilyshagram-server-list"
+	"https://raw.githubusercontent.com/thundeware/ilyshagram-server-list"
 	"/main/servers.json";
-const auto kUserAgent = u"IlyshaGram"_q;
+const auto kUserAgent = u"ilyshaGram"_q;
 const auto kCacheFile = u"owpengram_managed_servers.json"_q;
 constexpr auto kFirstRefreshDelay = crl::time(1000);
 constexpr auto kRefreshInterval = crl::time(10 * 60 * 1000);
