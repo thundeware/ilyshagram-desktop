@@ -25,6 +25,7 @@ namespace Theme {
 namespace {
 
 constexpr auto kMaxAccentColors = 4;
+const auto kDefaultAccentColor = QColor(0x69, 0x7b, 0x97);
 constexpr auto kDayBaseFile = ":/gui/day-custom-base.tdesktop-theme"_cs;
 constexpr auto kNightBaseFile = ":/gui/night-custom-base.tdesktop-theme"_cs;
 
@@ -410,7 +411,7 @@ std::vector<QColor> DefaultAccentColors(EmbeddedType type) {
 			qColor("df8a49"),
 			qColor("9978c8"),
 			qColor("c55245"),
-			qColor("687b98"),
+			qColor("697b97"),
 			qColor("dea922"),
 		};
 	case EmbeddedType::Default:
@@ -421,7 +422,7 @@ std::vector<QColor> DefaultAccentColors(EmbeddedType type) {
 			qColor("df8a49"),
 			qColor("9978c8"),
 			qColor("c55245"),
-			qColor("687b98"),
+			qColor("697b97"),
 			qColor("dea922"),
 		};
 	case EmbeddedType::Night:
@@ -443,7 +444,7 @@ std::vector<QColor> DefaultAccentColors(EmbeddedType type) {
 			qColor("cc925c"),
 			qColor("a58ed2"),
 			qColor("d27570"),
-			qColor("7b8799"),
+			qColor("697b97"),
 			qColor("cbac67"),
 		};
 	}
@@ -774,7 +775,7 @@ void AccentColors::clear(EmbeddedType type) {
 
 std::optional<QColor> AccentColors::get(EmbeddedType type) const {
 	const auto i = _data.find(type);
-	return (i != end(_data)) ? std::make_optional(i->second) : std::nullopt;
+	return (i != end(_data)) ? i->second : kDefaultAccentColor;
 }
 
 } // namespace Theme
