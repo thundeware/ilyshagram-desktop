@@ -696,7 +696,7 @@ void BuildHelpSection(SectionBuilder &builder) {
 		.icon = { &st::menuIconGithub },
 		.onClick = [] {
 			UrlClickHandler::Open(
-				u"https://github.com/w1zx1/ilyshagram-desktop"_q);
+				u"https://github.com/thundeware/ilyshagram-desktop"_q);
 		},
 		.keywords = { u"github"_q, u"source"_q, u"project"_q },
 	});

@@ -21,7 +21,7 @@ constexpr auto kDiscordClientId = "1541803105853636658";
 constexpr auto kDiscordAssetKey = "icon";
 constexpr auto kDiscordButtonLabel = "Source code";
 constexpr auto kDiscordButtonUrl
-	= "https://github.com/w1zx1/ilyshagram-desktop";
+	= "https://github.com/thundeware/ilyshagram-desktop";
 
 bool Running = false;
 QLocalSocket *Socket = nullptr;
