@@ -84,6 +84,17 @@ const auto kServerLogosDir = u"owpengram_server_logos"_q;
 // name/description/logo back into. This holds the cosmetic identity those
 // servers reported about themselves, keyed by server id.
 const auto kBuiltinIdentityFile = u"owpengram_builtin_identity.json"_q;
+// Shared RSA public key of our self-hosted backends, used for a single-server
+// entry that leaves its own key out.
+const auto kDefaultRsaPublicKey = u"\
+-----BEGIN RSA PUBLIC KEY-----\n\
+MIIBCgKCAQEAxF//0M0+/5PzgdNagTX+J+dJgr75ZCTuiG8i4x7YwmJF+jiOGCjm\n\
+7X7BLCaMc1+hOZYDL3+Gvle/AKykW1qouaCJMVx/H+2l8LFXLelZ2PLawTb8A7Bl\n\
+TqWzL3db5BugMNWziL9TuhR8In1bwKY07QVpR9in5zjAsAGLBk+mGt0DnVyMf1Xo\n\
+p2lLCFNmm0F4ykcAeaLCCIPbGWddliLY8xEEhI4GO2l1U3kZMwIOdOnAGJFtgUAo\n\
+Te+FHR6F1s9adCVZB1teL/hf9R+WmekJwygVz0MYEH7y6U49T45+/W7OF6X6g0W0\n\
+j1uSSrsY4qN7twxbTad9zdGZ7ys+9v+PuQIDAQAB\n\
+-----END RSA PUBLIC KEY-----"_q;
 constexpr auto kCheckTimeoutMs = 3000;
 constexpr auto kConnectTimeoutMs = 30000;
 
@@ -389,13 +400,12 @@ void ApplyServerToDcOptions(
 			MTPbytes()));
 	}
 	if (server.rsaPublicKey.isEmpty()) {
-		// A single-server backend is NOT Telegram, so it never falls back to
-		// the built-in Telegram keys -- that would just fail the handshake.
-		// Both the remote list and Add Server require a key for these.
-		LOG(("MTP Error: single-server '%1' has no public RSA key."
-			).arg(server.id));
+		// A single-server backend is never Telegram, so the built-in Telegram
+		// keys are no fallback for it -- the shared self-hosted key is.
+		dcOptions->setPublicKeysFromPem(kDefaultRsaPublicKey);
+	} else {
+		dcOptions->setPublicKeysFromPem(server.rsaPublicKey);
 	}
-	dcOptions->setPublicKeysFromPem(server.rsaPublicKey);
 	dcOptions->setFromList(MTP_vector<MTPDcOption>(std::move(list)));
 	dcOptions->setOptionsLocked(true);
 }
@@ -510,6 +520,10 @@ void ApplyFetchedIdentity(
 }
 
 } // namespace
+
+QString DefaultServerRsaPublicKey() {
+	return kDefaultRsaPublicKey;
+}
 
 [[nodiscard]] Server ServerFromStoredSelection(
 		const Storage::OwpengramServerSelection &selection) {

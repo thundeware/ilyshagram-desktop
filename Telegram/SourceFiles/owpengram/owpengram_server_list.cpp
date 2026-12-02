@@ -320,11 +320,8 @@ void Schedule(crl::time delay) {
 		return std::nullopt;
 	}
 	server.rsaPublicKey = *key;
-	if (server.rsaPublicKey.isEmpty()) {
-		if (!server.multiDc) {
-			*error = u"%1: missing rsaPublicKey"_q.arg(context);
-			return std::nullopt;
-		}
+	if (server.rsaPublicKey.isEmpty() && !server.multiDc) {
+		server.rsaPublicKey = DefaultServerRsaPublicKey();
 	} else if (!IsValidRsaPublicKeyPem(server.rsaPublicKey)) {
 		*error = u"%1: invalid rsaPublicKey"_q.arg(context);
 		return std::nullopt;

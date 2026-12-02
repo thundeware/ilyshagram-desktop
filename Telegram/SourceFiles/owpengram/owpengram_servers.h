@@ -67,6 +67,9 @@ struct Server {
 // own /owpengram/server-info endpoint. Repo-provided values always win.
 [[nodiscard]] Server WithServerIdentity(Server server);
 [[nodiscard]] uint64 ServerKeyFingerprint(const QString &pem);
+// The shared key of our self-hosted backends: what a single-server entry
+// without its own rsaPublicKey is verified against.
+[[nodiscard]] QString DefaultServerRsaPublicKey();
 [[nodiscard]] QJsonObject ServerToJson(const Server &server);
 [[nodiscard]] Server ServerFromJson(const QJsonObject &object);
 [[nodiscard]] std::optional<QString> SaveListServerLogo(
