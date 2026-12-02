@@ -44,7 +44,6 @@ const auto kUserAgent = u"IlyshaGram"_q;
 const auto kCacheFile = u"owpengram_managed_servers.json"_q;
 constexpr auto kFirstRefreshDelay = crl::time(1000);
 constexpr auto kRefreshInterval = crl::time(10 * 60 * 1000);
-constexpr auto kMinRefreshGap = crl::time(60 * 1000);
 constexpr auto kRequestTimeout = 15000;
 constexpr auto kMaxListSize = 256 * 1024;
 constexpr auto kMaxLogoSize = 512 * 1024;
@@ -79,7 +78,6 @@ struct Runtime {
 	QNetworkReply *logoReply = nullptr;
 	int generation = 0;
 	int logoGeneration = 0;
-	crl::time lastAttempt = 0;
 	std::vector<QString> logoQueue;
 	bool logoFetching = false;
 	// Set when the list was applied while the passcode lock was up: account
@@ -805,7 +803,6 @@ void FetchList() {
 		return;
 	}
 	CancelListReply();
-	runtime.lastAttempt = crl::now();
 	if (runtime.records.empty()
 		&& SetState(ServersState::Loading, ServersError::None)) {
 		Changes().fire({});
@@ -898,7 +895,7 @@ void StartManagedServers() {
 	) | rpl::filter([](bool locked) {
 		return !locked;
 	}) | rpl::on_next([] {
-		RequestManagedServersRefresh(true);
+		RequestManagedServersRefresh();
 	}, runtime.passcodeLifetime);
 	Schedule(kFirstRefreshDelay);
 }
@@ -918,15 +915,9 @@ void StopManagedServers() {
 	runtime.manager.reset();
 }
 
-void RequestManagedServersRefresh(bool force) {
+void RequestManagedServersRefresh() {
 	auto &runtime = State();
 	if (!runtime.started || runtime.reply) {
-		return;
-	}
-	const auto now = crl::now();
-	if (!force
-		&& runtime.lastAttempt
-		&& (now - runtime.lastAttempt) < kMinRefreshGap) {
 		return;
 	}
 	if (runtime.timer) {

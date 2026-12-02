@@ -354,7 +354,7 @@ ServerSelectWidget::ServerSelectWidget(
 	_emptyLabel->hide();
 	_retryButton->hide();
 	_retryButton->setClickedCallback([=] {
-		Owpengram::RequestManagedServersRefresh(true);
+		Owpengram::RequestManagedServersRefresh();
 	});
 
 	_panel->setAttribute(Qt::WA_OpaquePaintEvent, false);
@@ -441,8 +441,9 @@ void ServerSelectWidget::activate() {
 	Owpengram::RefreshServersInfo();
 
 	// The background refresh runs every ten minutes anyway; opening this
-	// screen is a natural moment to ask a little sooner. The module throttles
-	// itself, so re-entering the screen does not spam the list URL.
+	// screen always asks for the current list, so a server added or fixed by
+	// the operator shows up without restarting the client. The module still
+	// drops the request while one is already in flight.
 	Owpengram::RequestManagedServersRefresh();
 }
 

@@ -35,7 +35,8 @@ enum class ServersError {
 // an app with neither a cache nor a successful fetch has no servers to show.
 void StartManagedServers();
 void StopManagedServers();
-void RequestManagedServersRefresh(bool force = false);
+// Fetches now, unless a request is already in flight.
+void RequestManagedServersRefresh();
 
 [[nodiscard]] ServersState CurrentServersState();
 [[nodiscard]] ServersError CurrentServersError();
