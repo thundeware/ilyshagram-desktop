@@ -71,7 +71,9 @@ void BuildUpdatesSection(SectionBuilder &builder) {
 		.keywords = { u"version"_q, u"update"_q, u"check"_q },
 	});
 
-	const auto version = u"Сейчас установлена версия %1"_q.arg(
+	const auto version = tr::lng_settings_ilysha_current_version(
+		tr::now,
+		lt_version,
 		QString::fromLatin1(IlyshaVersionStr));
 	auto status = rpl::single(
 		GithubUpdates::IsReady()
@@ -94,7 +96,7 @@ void BuildUpdatesSection(SectionBuilder &builder) {
 		case State::Failed:
 			return tr::lng_settings_update_fail(tr::now);
 		case State::UpToDate:
-			return u"Установлена последняя версия"_q;
+			return tr::lng_settings_ilysha_latest_version(tr::now);
 		case State::Idle:
 			break;
 		}

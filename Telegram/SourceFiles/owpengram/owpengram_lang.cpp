@@ -20,7 +20,7 @@ struct RebrandOverride {
 	const char16_t *ru;
 };
 
-const auto kRebrandOverrides = std::array<RebrandOverride, 16>{ {
+const auto kRebrandOverrides = std::array<RebrandOverride, 20>{ {
 	{ "lng_open_from_tray", u"Open ilyshaGram", u"Открыть ilyshaGram" },
 	{ "lng_quit_from_tray", u"Quit ilyshaGram", u"Закрыть ilyshaGram" },
 	{ "lng_tray_icon_text",
@@ -59,6 +59,16 @@ const auto kRebrandOverrides = std::array<RebrandOverride, 16>{ {
 	{ "lng_stories_unsupported",
 		u"This story is not supported\nby your version of ilyshaGram.",
 		u"Эта история не поддерживается\nвашей версией ilyshaGram." },
+	{ "lng_settings_ilysha", u"ilyshaGram Settings", u"Настройки ilyshaGram" },
+	{ "lng_settings_discord_rpc",
+		u"Show ilyshaGram in Discord",
+		u"Показывать ilyshaGram в Discord" },
+	{ "lng_settings_ilysha_current_version",
+		u"Current version: {version}",
+		u"Сейчас установлена версия {version}" },
+	{ "lng_settings_ilysha_latest_version",
+		u"You're using the latest version",
+		u"Установлена последняя версия" },
 } };
 
 } // namespace
