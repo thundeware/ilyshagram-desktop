@@ -108,7 +108,7 @@ void AboutBox(not_null<Ui::GenericBox*> box) {
 			box->getDelegate()->show(
 				Ui::MakeInformBox(
 					"The link to the current private alpha "
-					"version of Telegram Desktop was copied "
+					"version of ilyshaGram Desktop was copied "
 					"to the clipboard."));
 		} else {
 			File::OpenUrl(Core::App().changelogLink());
@@ -153,8 +153,8 @@ QString telegramFaqLink() {
 
 namespace {
 
-[[nodiscard]] QString CurrentVersionText(bool withCommit) {
-	auto result = QString::fromLatin1(AppVersionStr);
+[[nodiscard]] QString CurrentVersionSuffix() {
+	auto result = QString();
 	if (Core::BuildIsCanary) {
 		result += Core::CanaryVersionSuffix();
 	} else if (cAlphaVersion()) {
@@ -170,22 +170,23 @@ namespace {
 #ifdef _DEBUG
 	result += " DEBUG";
 #endif
-	if (withCommit
-		&& Core::BuildIsCanary
-		&& Core::CanaryCommitHash[0] != '\0') {
-		result += u" \u00B7 "_q + QLatin1String(Core::CanaryCommitHash);
-	}
 	return result;
 }
 
 } // namespace
 
 QString currentVersionText() {
-	return CurrentVersionText(true);
+	auto result = QString::fromLatin1(IlyshaVersionStr)
+		+ u" (Telegram %1)"_q.arg(QString::fromLatin1(AppVersionStr))
+		+ CurrentVersionSuffix();
+	if (Core::BuildIsCanary && Core::CanaryCommitHash[0] != '\0') {
+		result += u" \u00B7 "_q + QLatin1String(Core::CanaryCommitHash);
+	}
+	return result;
 }
 
 QString currentVersionShortText() {
-	return CurrentVersionText(false);
+	return QString::fromLatin1(IlyshaVersionStr) + CurrentVersionSuffix();
 }
 
 void ArchiveHintBox(
