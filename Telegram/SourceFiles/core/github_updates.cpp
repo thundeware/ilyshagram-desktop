@@ -36,6 +36,7 @@ constexpr auto kMaxImmediateRetries = 1;
 constexpr auto kPendingDir = "tdata/pending_update/";
 constexpr auto kPendingExe = "ilyshagram-setup.exe";
 constexpr auto kPendingVersionFile = "version.txt";
+constexpr auto kPendingScript = "install.cmd";
 
 State CurrentState = State::Idle;
 rpl::event_stream<State> StateEvents;
@@ -58,6 +59,10 @@ void SetState(State state) {
 
 [[nodiscard]] QString PendingVersionPath() {
 	return PendingDir() + kPendingVersionFile;
+}
+
+[[nodiscard]] QString PendingScriptPath() {
+	return PendingDir() + kPendingScript;
 }
 
 [[nodiscard]] std::vector<int> ParseDots(const QString &version) {
@@ -137,6 +142,7 @@ void WritePending(const QString &tag, qint64 size) {
 void ClearPending() {
 	QFile::remove(PendingExePath());
 	QFile::remove(PendingVersionPath());
+	QFile::remove(PendingScriptPath());
 }
 
 #ifdef Q_OS_WIN
@@ -154,6 +160,7 @@ qint64 PendingSize = 0;
 int ImmediateRetries = 0;
 int ReplyGeneration = 0;
 bool Started = false;
+bool InstallLaunched = false;
 
 void Check();
 
@@ -303,12 +310,26 @@ void Check() {
 	SetState(State::Checking);
 }
 
-void LaunchInstallerDelayed(const QString &exePath) {
-	const auto native = QDir::toNativeSeparators(exePath);
-	const auto command = u"timeout /t %1 /nobreak >nul & \"%2\" /VERYSILENT"_q
-		.arg(kInstallDelaySeconds)
-		.arg(native);
-	QProcess::startDetached(u"cmd.exe"_q, { u"/c"_q, command });
+[[nodiscard]] bool LaunchInstallerDelayed() {
+	const auto dir = u"%~dp0"_q;
+	const auto exe = dir + QString::fromLatin1(kPendingExe);
+	const auto version = dir + QString::fromLatin1(kPendingVersionFile);
+	const auto content = u"@echo off\r\n"
+		"ping -n %1 127.0.0.1 >nul\r\n"_q.arg(kInstallDelaySeconds + 1)
+		+ u"\""_q + exe + u"\" /VERYSILENT\r\n"_q
+		+ u"del /f /q \""_q + exe + u"\" \""_q + version + u"\"\r\n"_q
+		+ u"del /f /q \"%~f0\"\r\n"_q;
+	{
+		auto script = QFile(PendingScriptPath());
+		if (!script.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+			return false;
+		}
+		script.write(content.toUtf8());
+	}
+	return QProcess::startDetached(
+		u"cmd.exe"_q,
+		{ u"/c"_q, u".\\"_q + QString::fromLatin1(kPendingScript) },
+		PendingDir());
 }
 
 [[nodiscard]] bool ConsumeValidPending() {
@@ -320,9 +341,13 @@ void LaunchInstallerDelayed(const QString &exePath) {
 		}
 		return false;
 	}
-	const auto exePath = PendingExePath();
-	ClearPending();
-	LaunchInstallerDelayed(exePath);
+	QFile::remove(PendingVersionPath());
+	if (!LaunchInstallerDelayed()) {
+		ClearPending();
+		SetState(State::Idle);
+		return false;
+	}
+	InstallLaunched = true;
 	return true;
 }
 #endif // Q_OS_WIN
@@ -347,7 +372,7 @@ void Stop() {
 	CheckTimer.cancel();
 	CancelActiveReply();
 	Manager.reset();
-	if (CurrentState != State::Ready) {
+	if (!InstallLaunched && CurrentState != State::Ready) {
 		QFile::remove(PendingExePath());
 	}
 #endif // Q_OS_WIN
